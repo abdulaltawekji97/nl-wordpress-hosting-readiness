@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WordPress &amp; WooCommerce Hosting Readiness Checker + PHP-Worker Calculator (NL)</title>
+  <meta name="description" content="Bereken aanbevolen PHP-workers, RAM en vCPU voor Nederlandse WordPress- en WooCommerce-sites en check je Internet.nl (100%) en AVG/EU-hosting readiness.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">WP</span>
+        <div>
+          <p class="brand-title" data-i18n="brandTitle">NL WordPress Hosting Readiness</p>
+          <p class="brand-sub" data-i18n="brandSub">PHP-Worker Calculator + Internet.nl &amp; AVG Checklist</p>
+        </div>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn active" data-lang="nl">NL</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1 data-i18n="heroTitle">Bereken de juiste PHP-workers en controleer je Internet.nl &amp; AVG-score</h1>
+      <p data-i18n="heroSub">Schat RAM, CPU en PHP-workers in voor je Nederlandse WordPress- of WooCommerce-website en loop de checklist door voor DNSSEC, SPF/DKIM/DMARC, TLS en EU-hosting. Alles draait lokaal in je browser.</p>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="sizer" role="tab" data-i18n="tabSizer">PHP-Worker Calculator</button>
+      <button type="button" class="tab-btn" data-tab="checklist" role="tab" data-i18n="tabChecklist">Internet.nl &amp; AVG Checklist</button>
+      <button type="button" class="tab-btn" data-tab="dns" role="tab" data-i18n="tabDns">DNS &amp; security.txt Helper</button>
+    </nav>
+
+    <section id="panel-sizer" class="panel active" role="tabpanel">
+      <div class="two-col">
+        <div class="card">
+          <div class="field">
+            <label for="site-type" data-i18n="siteTypeLabel">Type website</label>
+            <select id="site-type">
+              <option value="brochure" data-i18n="typeBrochure">Bedrijfswebsite (statisch / brochure)</option>
+              <option value="content" data-i18n="typeContent">Blog / Magazine / Contentplatform</option>
+              <option value="woo" selected data-i18n="typeWoo">WooCommerce Webshop</option>
+              <option value="lms" data-i18n="typeLms">Membership / Online leeromgeving (LMS)</option>
+            </select>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="monthly-visits" data-i18n="visitsLabel">Bezoeken per maand</label>
+              <input type="number" id="monthly-visits" min="100" step="500" value="35000">
+            </div>
+            <div class="field">
+              <label for="pages-per-visit" data-i18n="pagesLabel">Pagina's per bezoek</label>
+              <input type="number" id="pages-per-visit" min="1" step="0.5" value="3.5">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="peak-factor"><span data-i18n="peakLabel">Piekfactor (campagnes / mailings)</span><span id="peak-factor-val">4x</span></label>
+            <input type="range" id="peak-factor" min="1.5" max="12" step="0.5" value="4">
+            <div class="field-hint" data-i18n="peakHint">Hogere piekfactor voor webshops met nieuwsbrieven, acties of seizoenspieken.</div>
+          </div>
+
+          <div class="field">
+            <label for="cache-hit"><span data-i18n="cacheLabel">Page-cache hitratio</span><span id="cache-hit-val">70%</span></label>
+            <input type="range" id="cache-hit" min="0" max="98" step="1" value="70">
+            <div class="field-hint" data-i18n="cacheHint">Dynamische verzoeken (winkelwagen, afrekenen, ingelogd) gaan altijd naar PHP.</div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="php-time" data-i18n="phpTimeLabel">Gem. PHP-reactietijd (sec)</label>
+              <input type="number" id="php-time" min="0.1" max="5" step="0.05" value="0.65">
+            </div>
+            <div class="field">
+              <label for="plugin-count" data-i18n="pluginsLabel">Aantal actieve plugins</label>
+              <input type="number" id="plugin-count" min="1" max="120" step="1" value="28">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="media-gb" data-i18n="mediaLabel">Huidige opslag (site + uploads, GB)</label>
+            <input type="number" id="media-gb" min="1" max="500" step="1" value="8">
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="has-redis" checked>
+            <span data-i18n="redisLabel">Redis object cache actief</span>
+          </label>
+        </div>
+
+        <div class="card">
+          <div class="kpi-grid">
+            <div class="kpi highlight">
+              <div class="kpi-label" data-i18n="outWorkersLabel">Aanbevolen PHP-workers</div>
+              <div class="kpi-value" id="out-workers">4</div>
+              <div class="kpi-sub" id="out-workers-sub">Min. 2 voor basisverkeer</div>
+            </div>
+            <div class="kpi highlight">
+              <div class="kpi-label" data-i18n="outRamLabel">Aanbevolen totaal RAM</div>
+              <div class="kpi-value" id="out-ram">4 GB</div>
+              <div class="kpi-sub" id="out-cpu-sub">2 vCPU</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="outMemLimitLabel">PHP memory_limit</div>
+              <div class="kpi-value" id="out-memlimit">256M</div>
+              <div class="kpi-sub" id="out-php-pool">1024 MB workerpool</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="outDiskLabel">Aanbevolen NVMe-opslag</div>
+              <div class="kpi-value" id="out-disk">25 GB</div>
+              <div class="kpi-sub" data-i18n="outDiskSub">Incl. staging &amp; logs</div>
+            </div>
+          </div>
+
+          <table class="spec-table">
+            <tbody>
+              <tr><td data-i18n="rowReqMonth">Totaal aanvragen / maand</td><td id="row-req-month">0</td></tr>
+              <tr><td data-i18n="rowPeakRps">Geschatte piek (req/sec)</td><td id="row-peak-rps">0</td></tr>
+              <tr><td data-i18n="rowUncachedRps">Ongecachete PHP-aanvragen (req/sec)</td><td id="row-uncached-rps">0</td></tr>
+              <tr><td data-i18n="rowAvgWorkerMem">Gem. RAM per actieve worker</td><td id="row-worker-mem">0 MB</td></tr>
+              <tr><td data-i18n="rowDbRam">MariaDB / MySQL + Redis buffer</td><td id="row-db-ram">0 MB</td></tr>
+            </tbody>
+          </table>
+
+          <div class="alert-list" id="sizer-alerts"></div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-copy-spec" data-i18n="copySpec">Kopieer hostingadvies</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-checklist" class="panel" role="tabpanel">
+      <div class="score-grid" id="score-grid"></div>
+      <div class="btn-row" style="justify-content:flex-end;margin-bottom:16px;">
+        <button type="button" class="btn" id="btn-copy-md" data-i18n="copyMd">Kopieer Markdown-rapport</button>
+        <button type="button" class="btn" id="btn-reset-checks" data-i18n="resetBtn">Reset</button>
+      </div>
+      <div id="checklist-container"></div>
+    </section>
+
+    <section id="panel-dns" class="panel" role="tabpanel">
+      <div class="two-col">
+        <div class="card">
+          <div class="field">
+            <label for="dns-domain" data-i18n="dnsDomainLabel">Domeinnaam (zonder https://)</label>
+            <input type="text" id="dns-domain" value="voorbeeld.nl" placeholder="voorbeeld.nl">
+          </div>
+          <div class="field">
+            <label for="dns-mail" data-i18n="dnsMailLabel">Beveiligings- en DMARC-adres</label>
+            <input type="email" id="dns-mail" value="security@voorbeeld.nl" placeholder="security@voorbeeld.nl">
+          </div>
+          <div class="field">
+            <label for="dns-spf" data-i18n="dnsSpfLabel">E-mailprovider voor SPF</label>
+            <select id="dns-spf">
+              <option value="mx">Eigen hostingserver (a mx)</option>
+              <option value="m365">Microsoft 365 (include:spf.protection.outlook.com)</option>
+              <option value="gws">Google Workspace (include:_spf.google.com)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dns-dmarc" data-i18n="dnsDmarcLabel">DMARC-beleid</label>
+            <select id="dns-dmarc">
+              <option value="none">p=none (alleen monitoren)</option>
+              <option value="quarantine" selected>p=quarantine (aanbevolen opbouw)</option>
+              <option value="reject">p=reject (strengste beveiliging)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dns-caa" data-i18n="dnsCaaLabel">CAA Certificate Authority</label>
+            <select id="dns-caa">
+              <option value="letsencrypt.org" selected>Let's Encrypt (letsencrypt.org)</option>
+              <option value="sectigo.com">Sectigo (sectigo.com)</option>
+              <option value="pki.goog">Google Trust Services (pki.goog)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="btn-row" style="justify-content:space-between;margin-bottom:10px;">
+            <h3 style="margin:0;font-size:15px;" data-i18n="dnsOutputTitle">Startrecords &amp; /.well-known/security.txt</h3>
+            <button type="button" class="btn btn-primary" id="btn-copy-dns" data-i18n="copyBtn">Kopieer</button>
+          </div>
+          <pre class="output" id="dns-output"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p id="footer-copy" style="margin:0;">Open-source MIT-tool onderhouden door <a href="https://heijsen.nl" target="_blank" rel="noopener">Heijsen</a>. Nederlandse WordPress- en WooCommerce-hosting met directe ondersteuning.</p>
+      <div class="footer-links">
+        <a href="https://heijsen.nl" target="_blank" rel="noopener">heijsen.nl</a>
+        <a href="https://github.com/abdulaltawekji97/nl-wordpress-hosting-readiness" target="_blank" rel="noopener">GitHub (MIT)</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
